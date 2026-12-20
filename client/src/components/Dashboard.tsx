@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { DashboardData, Opinion, Song, Stage, User } from '../types'
+import { EventAnalytics } from './EventAnalytics'
 import { Notification } from './Notification'
 
 const SCORES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12]
@@ -118,15 +119,20 @@ export function Dashboard({
     [error, setError] = useState('')
   const [mobileStage, setMobileStage] = useState<Stage | null>(null)
   const [mobileUserId, setMobileUserId] = useState(me.id)
+  const [view, setView] = useState<'scores' | 'analytics'>('scores')
   const dashboardRequest = useRef<AbortController | null>(null)
+  const activeEventTab = useRef<HTMLDivElement>(null)
+  const requestedEventId = useRef<number | null>(null)
   const saveQueue = useRef<Promise<void>>(Promise.resolve())
   const load = async (id: number | null = eventId) => {
+    requestedEventId.current = id
     dashboardRequest.current?.abort()
     const controller = new AbortController()
     dashboardRequest.current = controller
     try {
       const result = await api.dashboard(id, controller.signal)
       if (result) {
+        requestedEventId.current = result.selected_event_id
         setData(result)
         setEventId(result.selected_event_id)
         setError('')
@@ -144,6 +150,18 @@ export function Dashboard({
     void load()
     return () => dashboardRequest.current?.abort()
   }, [])
+  useLayoutEffect(() => {
+    const active = activeEventTab.current
+    const nav = active?.parentElement
+    if (!active || !nav) return
+    const tabBounds = active.getBoundingClientRect()
+    const navBounds = nav.getBoundingClientRect()
+    if (tabBounds.right > navBounds.right) {
+      nav.scrollLeft += tabBounds.right - navBounds.right
+    } else if (tabBounds.left < navBounds.left) {
+      nav.scrollLeft += tabBounds.left - navBounds.left
+    }
+  }, [eventId])
   const opinions = useMemo(
     () =>
       new Map<string, Opinion>(
@@ -158,7 +176,7 @@ export function Dashboard({
     saveQueue.current = saveQueue.current.then(async () => {
       try {
         await action()
-        await load()
+        await load(requestedEventId.current)
       } catch (e) {
         setError((e as Error).message)
       }
@@ -243,7 +261,9 @@ export function Dashboard({
       </header>
       <section className="page-intro">
         <div>
-          <span className="eyebrow">Общие оценки</span>
+          <span className="eyebrow">
+            {view === 'scores' ? 'Общие оценки' : 'Дашборд'}
+          </span>
           <h2>
             {event ? `${event.name} ${event.year}` : 'Выберите мероприятие'}
           </h2>
@@ -270,18 +290,50 @@ export function Dashboard({
         />
       )}
       <nav className="tabs event-tabs" aria-label="Мероприятия">
-        {data.events.map((item) => (
-          <button
-            type="button"
-            aria-pressed={item.id === eventId}
-            className={item.id === eventId ? 'active' : ''}
-            onClick={() => void load(item.id)}
-            key={item.id}
-          >
-            <span>{item.name}</span>
-            <small>{item.year}</small>
-          </button>
-        ))}
+        {data.events.map((item) => {
+          const selected = item.id === eventId
+          return (
+            <div
+              className="event-tab-group"
+              key={item.id}
+              ref={selected ? activeEventTab : null}
+            >
+              <button
+                type="button"
+                aria-pressed={selected}
+                className={`event-tab${selected ? ' active' : ''}`}
+                onClick={() => void load(item.id)}
+              >
+                <span>{item.name}</span>
+                <small>{item.year}</small>
+              </button>
+              {selected && (
+                <div
+                  className="event-view-tabs"
+                  role="group"
+                  aria-label="Представление выбранного мероприятия"
+                >
+                  <button
+                    type="button"
+                    className={view === 'scores' ? 'active' : ''}
+                    aria-pressed={view === 'scores'}
+                    onClick={() => setView('scores')}
+                  >
+                    Оценки
+                  </button>
+                  <button
+                    type="button"
+                    className={view === 'analytics' ? 'active' : ''}
+                    aria-pressed={view === 'analytics'}
+                    onClick={() => setView('analytics')}
+                  >
+                    Дашборд
+                  </button>
+                </div>
+              )}
+            </div>
+          )
+        })}
       </nav>
       {data.events.length === 0 ? (
         <section className="empty-state">
@@ -291,6 +343,8 @@ export function Dashboard({
             Как только администратор добавит мероприятие, оно появится здесь.
           </p>
         </section>
+      ) : view === 'analytics' ? (
+        <EventAnalytics data={data} opinions={opinions} meId={me.id} />
       ) : (
         <section className="data-panel">
           <div className="mobile-dashboard-controls">
