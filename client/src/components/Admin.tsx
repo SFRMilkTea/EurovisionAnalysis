@@ -260,9 +260,6 @@ export function Admin({
     <main className="app-shell admin-page">
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark small" aria-hidden="true">
-            ?
-          </span>
           <div>
             <span className="eyebrow">Панель управления</span>
             <h1>Администрирование</h1>
