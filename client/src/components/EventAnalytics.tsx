@@ -137,10 +137,9 @@ function RankingCard({
 }: {
   title: string
   rows: RankedCountry[]
-  type: 'first' | 'final' | 'growth' | 'decline'
+  type: 'first' | 'final'
   empty: string
 }) {
-  const change = type === 'growth' || type === 'decline'
   return (
     <section className={`content-card analytics-ranking ${type}`}>
       <h3>{title}</h3>
@@ -151,14 +150,9 @@ function RankingCard({
               <span className="analytics-rank">{index + 1}</span>
               <div className="analytics-ranked-country">
                 <strong>{row.country}</strong>
-                {change && (
-                  <small>
-                    {formatScore(row.first)} → {formatScore(row.final)}
-                  </small>
-                )}
               </div>
               <span className="analytics-ranked-score">
-                {change ? formatChange(row.value) : formatScore(row.value)}
+                {formatScore(row.value)}
               </span>
             </li>
           ))}
@@ -167,6 +161,39 @@ function RankingCard({
         <p className="analytics-no-data">{empty}</p>
       )}
     </section>
+  )
+}
+
+function ChangeSummary({
+  title,
+  row,
+  type,
+  empty,
+}: {
+  title: string
+  row?: RankedCountry
+  type: 'growth' | 'decline'
+  empty: string
+}) {
+  return (
+    <div className={`analytics-change ${type}`}>
+      <h3>{title}</h3>
+      {row ? (
+        <div className="analytics-change-row">
+          <div className="analytics-ranked-country">
+            <strong>{row.country}</strong>
+            <small>
+              {formatScore(row.first)} → {formatScore(row.final)}
+            </small>
+          </div>
+          <span className="analytics-ranked-score">
+            {formatChange(row.value)}
+          </span>
+        </div>
+      ) : (
+        <p className="analytics-no-data">{empty}</p>
+      )}
+    </div>
   )
 }
 
@@ -187,26 +214,31 @@ function AnalyticsGroup({
     <div className="analytics-group">
       <ScoreChart rows={rows} title={title} label={label} />
       <div className="analytics-rankings">
-        <RankingCard
-          title="Наибольший прирост"
-          rows={rankings.growth}
-          type="growth"
-          empty={
-            comparable
-              ? 'Нет положительных изменений.'
-              : 'Нет оценок на обоих этапах.'
-          }
-        />
-        <RankingCard
-          title="Наибольший спад"
-          rows={rankings.decline}
-          type="decline"
-          empty={
-            comparable
-              ? 'Нет отрицательных изменений.'
-              : 'Нет оценок на обоих этапах.'
-          }
-        />
+        <section
+          className="content-card analytics-ranking analytics-changes"
+          aria-label="Наибольший прирост и спад"
+        >
+          <ChangeSummary
+            title="Наибольший прирост"
+            row={rankings.growth[0]}
+            type="growth"
+            empty={
+              comparable
+                ? 'Нет положительных изменений.'
+                : 'Нет оценок на обоих этапах.'
+            }
+          />
+          <ChangeSummary
+            title="Наибольший спад"
+            row={rankings.decline[0]}
+            type="decline"
+            empty={
+              comparable
+                ? 'Нет отрицательных изменений.'
+                : 'Нет оценок на обоих этапах.'
+            }
+          />
+        </section>
         <RankingCard
           title="Первый топ-5"
           rows={rankings.first}
