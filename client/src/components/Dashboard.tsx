@@ -18,7 +18,18 @@ function AutoGrowComment({
     element.style.height = `${element.scrollHeight}px`
   }
   useLayoutEffect(() => {
-    if (ref.current) resize(ref.current)
+    const element = ref.current
+    if (!element) return
+    resize(element)
+    let width = element.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth > 0 && element.clientWidth !== width) {
+        width = element.clientWidth
+        resize(element)
+      }
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
   }, [value])
   return (
     <textarea
@@ -41,6 +52,7 @@ function DashboardCell({
   opinion,
   onSaveScore,
   onSaveNote,
+  mobileSelected,
 }: {
   song: Song
   user: User
@@ -50,20 +62,27 @@ function DashboardCell({
   opinion?: Opinion
   onSaveScore: (songId: number, stage: Stage, score: number | string) => void
   onSaveNote: (songId: number, stage: Stage, note: string) => void
+  mobileSelected: boolean
 }) {
   const editable = user.id === meId && open
+  const mobileClass = mobileSelected ? ' mobile-selected' : ''
   if (!editable)
     return (
       <>
-        <td className="score-cell">{opinion?.score ?? '–'}</td>
-        <td className="note opinion-cell">
+        <td className={`score-cell${mobileClass}`}>
+          <span className="mobile-cell-label">Оценка</span>
+          {opinion?.score ?? '–'}
+        </td>
+        <td className={`note opinion-cell${mobileClass}`}>
+          <span className="mobile-cell-label">Мнение</span>
           {opinion?.note || <span className="muted">Нет мнения</span>}
         </td>
       </>
     )
   return (
     <>
-      <td className="mine score-cell">
+      <td className={`mine score-cell${mobileClass}`}>
+        <span className="mobile-cell-label">Оценка</span>
         <select
           aria-label={`Оценка для ${song.name}`}
           value={opinion?.score ?? 0}
@@ -74,7 +93,8 @@ function DashboardCell({
           ))}
         </select>
       </td>
-      <td className="mine note opinion-cell">
+      <td className={`mine note opinion-cell${mobileClass}`}>
+        <span className="mobile-cell-label">Мнение</span>
         <AutoGrowComment
           value={opinion?.note || ''}
           onSave={(note) => onSaveNote(song.id, stage, note)}
@@ -96,6 +116,8 @@ export function Dashboard({
   const [data, setData] = useState<DashboardData | null>(null),
     [eventId, setEventId] = useState<number | null>(null),
     [error, setError] = useState('')
+  const [mobileStage, setMobileStage] = useState<Stage | null>(null)
+  const [mobileUserId, setMobileUserId] = useState(me.id)
   const dashboardRequest = useRef<AbortController | null>(null)
   const saveQueue = useRef<Promise<void>>(Promise.resolve())
   const load = async (id: number | null = eventId) => {
@@ -182,6 +204,11 @@ export function Dashboard({
       : '–'
   }
   const event = data.events.find((item) => item.id === eventId)
+  const selectedStage =
+    mobileStage ??
+    (event?.final_stage_open && !event.first_stage_open ? 'FINAL' : 'FIRST')
+  const selectedUserId =
+    data.users.find((user) => user.id === mobileUserId)?.id ?? data.users[0]?.id
   return (
     <main className="app-shell dashboard-page">
       <header className="topbar">
@@ -266,7 +293,42 @@ export function Dashboard({
         </section>
       ) : (
         <section className="data-panel">
-          <div className="table dashboard-table">
+          <div className="mobile-dashboard-controls">
+            <label>
+              Этап
+              <select
+                value={selectedStage}
+                onChange={(event) =>
+                  setMobileStage(event.target.value as Stage)
+                }
+              >
+                <option value="FIRST">Первое прослушивание</option>
+                <option value="FINAL">Финальное прослушивание</option>
+              </select>
+            </label>
+            <label>
+              Чьи оценки
+              <select
+                value={selectedUserId ?? ''}
+                onChange={(event) =>
+                  setMobileUserId(Number(event.target.value))
+                }
+              >
+                {data.users.map((user) => (
+                  <option value={user.id} key={user.id}>
+                    {user.username}
+                    {user.id === me.id ? ' (вы)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div
+            className="table dashboard-table"
+            tabIndex={0}
+            role="region"
+            aria-label="Таблица оценок"
+          >
             <table>
               <thead>
                 <tr className="stage-row">
@@ -337,9 +399,18 @@ export function Dashboard({
                         opinion={opinions.get(`${song.id}:${user.id}:FIRST`)}
                         onSaveScore={saveScore}
                         onSaveNote={saveNote}
+                        mobileSelected={
+                          selectedStage === 'FIRST' &&
+                          selectedUserId === user.id
+                        }
                       />
                     ))}
-                    <td className="average">{average(song, 'FIRST')}</td>
+                    <td
+                      className={`average${selectedStage === 'FIRST' ? ' mobile-selected' : ''}`}
+                    >
+                      <span className="mobile-cell-label">Средняя</span>
+                      {average(song, 'FIRST')}
+                    </td>
                     {data.users.map((user) => (
                       <DashboardCell
                         key={`final-${user.id}`}
@@ -351,9 +422,18 @@ export function Dashboard({
                         opinion={opinions.get(`${song.id}:${user.id}:FINAL`)}
                         onSaveScore={saveScore}
                         onSaveNote={saveNote}
+                        mobileSelected={
+                          selectedStage === 'FINAL' &&
+                          selectedUserId === user.id
+                        }
                       />
                     ))}
-                    <td className="average">{average(song, 'FINAL')}</td>
+                    <td
+                      className={`average${selectedStage === 'FINAL' ? ' mobile-selected' : ''}`}
+                    >
+                      <span className="mobile-cell-label">Средняя</span>
+                      {average(song, 'FINAL')}
+                    </td>
                   </tr>
                 ))}
               </tbody>

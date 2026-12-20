@@ -345,7 +345,7 @@ function Events({ data, action }: { data: AdminData; action: AdminAction }) {
           </>
         )}
       />
-      <div className="table admin-table">
+      <div className="table admin-table responsive-admin-table">
         <table>
           <thead>
             <tr>
@@ -359,7 +359,7 @@ function Events({ data, action }: { data: AdminData; action: AdminAction }) {
           <tbody>
             {data.events.map((item) => (
               <tr key={item.id}>
-                <td>
+                <td data-label="Название">
                   <input
                     aria-label="Название мероприятия"
                     defaultValue={item.name}
@@ -371,7 +371,7 @@ function Events({ data, action }: { data: AdminData; action: AdminAction }) {
                     }
                   />
                 </td>
-                <td>
+                <td data-label="Год">
                   <input
                     aria-label="Год мероприятия"
                     type="number"
@@ -384,7 +384,7 @@ function Events({ data, action }: { data: AdminData; action: AdminAction }) {
                     }
                   />
                 </td>
-                <td>
+                <td data-label="Страна-хозяин">
                   <Select
                     value={item.host_id}
                     onChange={(value) =>
@@ -396,7 +396,7 @@ function Events({ data, action }: { data: AdminData; action: AdminAction }) {
                     options={data.countries}
                   />
                 </td>
-                <td>
+                <td data-label="Этапы">
                   <div className="switch-list">
                     {(
                       [
@@ -501,7 +501,7 @@ function Users({ data, action }: { data: AdminData; action: AdminAction }) {
           </>
         )}
       />
-      <div className="table admin-table">
+      <div className="table admin-table responsive-admin-table">
         <table>
           <thead>
             <tr>
@@ -515,7 +515,7 @@ function Users({ data, action }: { data: AdminData; action: AdminAction }) {
           <tbody>
             {data.users.map((item) => (
               <tr key={item.id}>
-                <td>
+                <td data-label="Пользователь">
                   <input
                     aria-label="Имя пользователя"
                     defaultValue={item.username}
@@ -527,8 +527,8 @@ function Users({ data, action }: { data: AdminData; action: AdminAction }) {
                     }
                   />
                 </td>
-                <td>{item.email}</td>
-                <td>
+                <td data-label="Почта">{item.email}</td>
+                <td data-label="Администратор">
                   <input
                     aria-label="Права администратора"
                     type="checkbox"
@@ -542,7 +542,7 @@ function Users({ data, action }: { data: AdminData; action: AdminAction }) {
                     }
                   />
                 </td>
-                <td>
+                <td data-label="Активен">
                   <input
                     aria-label="Пользователь активен"
                     type="checkbox"
@@ -630,7 +630,7 @@ function Songs({
           onSubmit={(value) => void addSong(value)}
         />
       </details>
-      <div className="table admin-table songs-table">
+      <div className="table admin-table songs-table responsive-admin-table">
         <table>
           <thead>
             <tr>
@@ -648,19 +648,19 @@ function Songs({
                   <strong>{song.name}</strong>
                   <small>{song.artist}</small>
                 </td>
-                <td>
+                <td data-label="Год и вокал">
                   {song.year}
                   <br />
                   <span className="muted">{song.vocal}</span>
                 </td>
-                <td>
+                <td data-label="Страна и мероприятие">
                   {song.country}
                   <br />
                   <span className="muted">
                     {song.event || 'Без мероприятия'}
                   </span>
                 </td>
-                <td>
+                <td data-label="Характеристики">
                   <div className="metrics-summary">
                     <span>
                       BPM <b>{song.bpm ?? '—'}</b>
