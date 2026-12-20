@@ -230,15 +230,6 @@ export function Dashboard({
   return (
     <main className="app-shell dashboard-page">
       <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark small" aria-hidden="true">
-            ?
-          </span>
-          <div>
-            <span className="eyebrow">Надо придумать название</span>
-            <h1>Надо придумать название</h1>
-          </div>
-        </div>
         <div className="user-menu">
           <span className="user-chip">
             <span className="avatar">
