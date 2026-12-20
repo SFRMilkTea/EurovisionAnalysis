@@ -147,7 +147,10 @@ p {
   max-width: 1560px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 1.35rem 1.5rem 2rem;
+  padding: 1.35rem clamp(1rem, 2vw, 2.5rem) 2rem;
+}
+.dashboard-page {
+  max-width: none;
 }
 .container {
   width: 100%;
@@ -195,6 +198,12 @@ p {
   display: flex;
   align-items: center;
   gap: 0.8rem;
+  min-width: 0;
+}
+.brand > div,
+.user-chip > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .brand h1 {
   line-height: 1.1;
@@ -251,6 +260,7 @@ p {
 }
 .avatar {
   display: grid;
+  flex: 0 0 auto;
   width: 2rem;
   height: 2rem;
   place-items: center;
@@ -535,10 +545,8 @@ p {
   gap: 0.4rem;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: none;
-}
-.tabs::-webkit-scrollbar {
-  display: none;
+  scrollbar-width: thin;
+  scrollbar-color: #c8cad5 transparent;
 }
 .tabs button {
   flex: 0 0 auto;
@@ -577,6 +585,7 @@ p {
 }
 .data-panel,
 .content-card {
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -584,10 +593,19 @@ p {
 }
 .table {
   overflow: auto;
+  max-width: 100%;
   max-height: 72vh;
   border-radius: inherit;
   scrollbar-color: #c8cad5 transparent;
   scrollbar-width: thin;
+}
+.dashboard-table {
+  max-height: min(72vh, calc(100dvh - 15rem));
+  min-height: 0;
+}
+.mobile-dashboard-controls,
+.mobile-cell-label {
+  display: none;
 }
 table {
   width: max-content;
@@ -698,6 +716,7 @@ thead th {
   color: var(--ink);
   font-size: 0.85rem;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 .song-cell a span {
   color: #9a9cac;
@@ -709,6 +728,7 @@ thead th {
   margin-top: 0.15rem;
   color: var(--muted);
   font-size: 0.73rem;
+  overflow-wrap: anywhere;
 }
 .score-cell {
   width: 4.5rem;
@@ -724,8 +744,8 @@ thead th {
   text-align: center;
 }
 .note {
-  width: 20rem;
-  min-width: 20rem;
+  width: clamp(16rem, 19vw, 24rem);
+  min-width: clamp(16rem, 19vw, 24rem);
   max-width: 26rem;
 }
 .opinion-cell {
@@ -733,6 +753,7 @@ thead th {
   font-size: 0.78rem;
   text-align: left;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 .opinion-cell textarea {
   width: 100%;
@@ -755,7 +776,7 @@ thead th {
 
 /* Administration */
 .admin-page {
-  max-width: 1320px;
+  max-width: 1600px;
 }
 .admin-tabs {
   width: fit-content;
@@ -765,7 +786,8 @@ thead th {
   align-items: center;
   margin-bottom: 1rem;
   padding: 0.3rem;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #ebecf2;
@@ -1012,6 +1034,7 @@ thead th {
   margin: 0;
 }
 .song-form fieldset {
+  min-width: 0;
   margin: 0;
   padding: 1rem;
   border: 1px solid var(--line);
@@ -1031,6 +1054,7 @@ thead th {
 }
 .form-grid label {
   margin: 0;
+  min-width: 0;
 }
 .form-grid .span-2 {
   grid-column: span 2;
@@ -1040,6 +1064,7 @@ thead th {
 }
 .combo-list {
   display: grid;
+  min-width: 0;
   align-content: start;
   gap: 0.45rem;
 }
@@ -1054,6 +1079,8 @@ thead th {
 }
 .combo-row select {
   margin: 0;
+  min-width: 0;
+  flex: 1;
 }
 .combo-remove {
   flex: 0 0 auto;
@@ -1107,10 +1134,195 @@ thead th {
   }
 }
 
-@media (max-width: 620px) {
-  :root {
-    --pico-font-size: 88%;
+@media (max-width: 900px), (max-width: 1024px) and (pointer: coarse) {
+  .dashboard-page .topbar {
+    position: static;
+    margin-top: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
   }
+  .dashboard-page .data-panel {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .mobile-dashboard-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 0.85rem;
+    padding: 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .mobile-dashboard-controls label {
+    min-width: 0;
+    margin: 0;
+  }
+  .mobile-dashboard-controls select {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+  .dashboard-table,
+  .responsive-admin-table {
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+  .dashboard-table table,
+  .responsive-admin-table table,
+  .dashboard-table tbody,
+  .responsive-admin-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .dashboard-table thead,
+  .responsive-admin-table thead {
+    display: none;
+  }
+  .dashboard-table tbody tr,
+  .responsive-admin-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 0.75rem;
+    padding: 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 2px 8px rgba(32, 33, 51, 0.04);
+  }
+  .dashboard-table tbody td {
+    display: none;
+    position: static;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    padding: 0.65rem;
+    border: 0;
+    border-radius: var(--radius-small);
+    text-align: left;
+  }
+  .dashboard-table tbody .sticky {
+    display: block;
+    position: static;
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+    padding: 0 0 0.6rem;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .dashboard-table tbody .mobile-selected {
+    display: block;
+  }
+  .dashboard-table .score-cell {
+    grid-column: 1;
+    grid-row: 2;
+    background: var(--surface-soft);
+  }
+  .dashboard-table .average {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .dashboard-table .note {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    background: var(--surface-soft);
+    font-size: 0.95rem;
+  }
+  .dashboard-table .mine {
+    background: var(--accent-soft);
+  }
+  .mobile-cell-label,
+  .responsive-admin-table td[data-label]::before {
+    display: block;
+    margin-bottom: 0.3rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 650;
+  }
+  .dashboard-table .score-cell select {
+    width: 100%;
+    max-width: 8rem;
+    margin: 0;
+    text-align: left;
+  }
+  .dashboard-table .opinion-cell textarea {
+    min-height: 3rem;
+  }
+  .dashboard-table .song-cell a,
+  .dashboard-table .song-cell strong {
+    font-size: 1.05rem;
+  }
+  .dashboard-table .song-cell small {
+    font-size: 0.85rem;
+  }
+  .responsive-admin-table td {
+    display: block;
+    grid-column: 1 / -1;
+    min-width: 0;
+    width: auto;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .responsive-admin-table td[data-label]::before {
+    content: attr(data-label);
+  }
+  .responsive-admin-table td input:not([type='checkbox']),
+  .responsive-admin-table td select,
+  .metrics-summary {
+    min-width: 0;
+  }
+  .responsive-admin-table .song-title {
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 1rem;
+  }
+  .responsive-admin-table .action-cell button,
+  .responsive-admin-table .song-actions button {
+    flex: 1;
+  }
+  .responsive-admin-table .action-cell button {
+    width: 100%;
+  }
+  .responsive-admin-table .song-actions {
+    flex-wrap: wrap;
+  }
+  .compact-table td {
+    padding: 0.5rem;
+  }
+  .compact-table td input:not([type='checkbox']) {
+    min-width: 0;
+  }
+  .app-shell input:not([type='checkbox']),
+  .app-shell select,
+  .app-shell textarea,
+  .login-form input {
+    font-size: 16px;
+  }
+  .app-shell button,
+  .app-shell select,
+  .app-shell input:not([type='checkbox']),
+  .login-form input,
+  .login-form button {
+    min-height: 44px;
+  }
+  .admin-tabs button,
+  .event-tabs button {
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 620px) {
   .app-shell {
     padding: 0.8rem;
   }
@@ -1131,7 +1343,7 @@ thead th {
   .user-menu .button-quiet,
   .user-menu .button-ghost {
     padding: 0.48rem 0.62rem;
-    font-size: 0.72rem;
+    font-size: 0.85rem;
   }
   .page-intro h2 {
     font-size: 1.45rem;
@@ -1162,6 +1374,15 @@ thead th {
   .editor > button {
     width: 100%;
   }
+  .editor label {
+    flex: auto;
+    min-width: 0;
+  }
+  .inline input,
+  .inline button,
+  .form-actions button {
+    width: 100%;
+  }
   .form-grid,
   .metrics {
     grid-template-columns: 1fr;
@@ -1175,18 +1396,23 @@ thead th {
   .song-form fieldset {
     padding: 0.8rem;
   }
-  .note {
-    width: 15rem;
-    min-width: 15rem;
-  }
-  .dashboard-table .sticky {
-    min-width: 165px;
-    max-width: 185px;
+  .mobile-dashboard-controls {
+    grid-template-columns: minmax(0, 1fr);
   }
   .notification {
     right: 0.75rem;
     bottom: 0.75rem;
     width: calc(100vw - 1.5rem);
+  }
+}
+
+@media (max-height: 600px) and (min-width: 901px) and (pointer: fine),
+  (max-height: 600px) and (min-width: 1025px) {
+  .dashboard-page .topbar {
+    position: static;
+  }
+  .dashboard-table {
+    max-height: 75vh;
   }
 }
 
