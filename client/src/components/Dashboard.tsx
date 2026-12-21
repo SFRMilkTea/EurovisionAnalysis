@@ -334,6 +334,13 @@ export function Dashboard({
             Как только администратор добавит мероприятие, оно появится здесь.
           </p>
         </section>
+      ) : data.users.length === 0 ? (
+        <section className="empty-state">
+          <h3>В мероприятии пока нет участников</h3>
+          <p>
+            Администратор может добавить участников в настройках мероприятия.
+          </p>
+        </section>
       ) : view === 'analytics' ? (
         <EventAnalytics data={data} opinions={opinions} meId={me.id} />
       ) : (
