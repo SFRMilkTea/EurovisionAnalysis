@@ -1,6 +1,12 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { api } from '../api/client'
-import type { AdminData, CatalogItem, FormValues } from '../types'
+import type {
+  AdminData,
+  AdminEvent,
+  CatalogItem,
+  FormValues,
+  User,
+} from '../types'
 import { Notification, type NotificationType } from './Notification'
 import { SongForm } from './SongForm'
 
@@ -301,6 +307,75 @@ export function Admin({
   )
 }
 
+function EventParticipants({
+  event,
+  users,
+  action,
+}: {
+  event: AdminEvent
+  users: User[]
+  action: AdminAction
+}) {
+  const [selected, setSelected] = useState<number[]>(event.user_ids)
+  const [saving, setSaving] = useState(false)
+  const changed =
+    selected.length !== event.user_ids.length ||
+    selected.some((id) => !event.user_ids.includes(id))
+  const save = async () => {
+    setSaving(true)
+    try {
+      await action(`/admin/events/${event.id}/participants`, {
+        user_ids: selected,
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <details className="event-participants">
+      <summary>Участники: {event.user_ids.length}</summary>
+      <div
+        className="participant-checklist"
+        role="group"
+        aria-label={`Участники: ${event.name} ${event.year}`}
+      >
+        {users.length ? (
+          users.map((user) => (
+            <label key={user.id}>
+              <input
+                type="checkbox"
+                checked={selected.includes(user.id)}
+                disabled={saving}
+                onChange={(e) =>
+                  setSelected((current) =>
+                    e.target.checked
+                      ? [...current, user.id]
+                      : current.filter((id) => id !== user.id),
+                  )
+                }
+              />
+              <span>
+                {user.username}
+                {user.is_active === false && <small> (неактивен)</small>}
+              </span>
+            </label>
+          ))
+        ) : (
+          <span className="muted">Нет пользователей</span>
+        )}
+      </div>
+      <button
+        type="button"
+        className="button-small"
+        disabled={!changed || saving}
+        onClick={() => void save()}
+      >
+        {saving ? 'Сохранение…' : 'Сохранить'}
+      </button>
+    </details>
+  )
+}
+
 function Events({ data, action }: { data: AdminData; action: AdminAction }) {
   const blank = {
     name: '',
@@ -310,7 +385,7 @@ function Events({ data, action }: { data: AdminData; action: AdminAction }) {
   return (
     <section className="content-card">
       <SectionHeading title="Мероприятия" count={data.events.length}>
-        Управляйте сезонами и доступностью этапов голосования.
+        Управляйте сезонами, участниками и доступностью этапов голосования.
       </SectionHeading>
       <Editor
         initial={blank}
@@ -349,6 +424,7 @@ function Events({ data, action }: { data: AdminData; action: AdminAction }) {
               <th>Название</th>
               <th>Год</th>
               <th>Страна-хозяин</th>
+              <th>Участники</th>
               <th>Этапы</th>
               <th />
             </tr>
@@ -391,6 +467,14 @@ function Events({ data, action }: { data: AdminData; action: AdminAction }) {
                       })
                     }
                     options={data.countries}
+                  />
+                </td>
+                <td data-label="Участники">
+                  <EventParticipants
+                    key={`${item.id}:${item.user_ids.join(',')}`}
+                    event={item}
+                    users={data.users}
+                    action={action}
                   />
                 </td>
                 <td data-label="Этапы">

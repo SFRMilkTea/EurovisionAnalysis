@@ -159,6 +159,14 @@ def api_dashboard(request: Request, event_id: int | None = None, session: Sessio
     query = select(models.Song).options(selectinload(models.Song.country))
     query = query.where(models.Song.event_id == selected.id) if selected else query.where(models.Song.event_id.is_(None))
     songs = session.scalars(query).all()
+    users = session.scalars(
+        select(models.User).join(models.EventUser, models.EventUser.user_id == models.User.id)
+        .where(models.EventUser.event_id == selected.id).order_by(models.User.id)
+    ).all() if selected else []
+    opinions = session.scalars(select(models.Opinion).where(
+        models.Opinion.song_id.in_([song.id for song in songs]),
+        models.Opinion.user_id.in_([user.id for user in users]),
+    )).all() if songs and users else []
     return {
         "events": [{"id": event.id, "name": event.name, "year": event.year, "host": event.host.name,
                     "is_current": event.is_current, "first_stage_open": event.first_stage_open,
@@ -166,9 +174,9 @@ def api_dashboard(request: Request, event_id: int | None = None, session: Sessio
         "selected_event_id": selected.id if selected else None,
         "songs": [{"id": song.id, "country": song.country.name, "name": song.name, "artist": song.artist,
                    "url": song.url} for song in songs],
-        "users": [{"id": user.id, "username": user.username} for user in session.scalars(select(models.User)).all()],
+        "users": [{"id": user.id, "username": user.username} for user in users],
         "opinions": [{"song_id": op.song_id, "user_id": op.user_id, "stage": op.stage.value,
-                      "score": op.score, "note": op.note} for op in session.scalars(select(models.Opinion)).all()],
+                      "score": op.score, "note": op.note} for op in opinions],
         "current_user": {"id": current_user.id, "username": current_user.username, "is_admin": current_user.is_admin},
     }
 
@@ -180,6 +188,9 @@ def api_admin(request: Request, session: Session = Depends(get_session)):
     events = session.scalars(select(models.Event).options(selectinload(models.Event.host)).order_by(models.Event.year.desc())).all()
     songs = session.scalars(select(models.Song).options(selectinload(models.Song.country), selectinload(models.Song.event)).order_by(models.Song.year.desc(), models.Song.name)).all()
     genres_by_song, languages_by_song = {}, {}
+    users_by_event = {}
+    for row in session.scalars(select(models.EventUser).order_by(models.EventUser.user_id)).all():
+        users_by_event.setdefault(row.event_id, []).append(row.user_id)
     for row in session.scalars(select(models.SongGenre)).all(): genres_by_song.setdefault(row.song_id, []).append(row.genre_id)
     for row in session.scalars(select(models.SongLanguage)).all(): languages_by_song.setdefault(row.song_id, []).append(row.language_id)
     return {
@@ -187,7 +198,8 @@ def api_admin(request: Request, session: Session = Depends(get_session)):
         "genres": [{"id": x.id, "name": x.name} for x in session.scalars(select(models.Genre).order_by(models.Genre.name)).all()],
         "languages": [{"id": x.id, "name": x.name} for x in session.scalars(select(models.Language).order_by(models.Language.name)).all()],
         "events": [{"id": x.id, "name": x.name, "year": x.year, "host_id": x.host_id, "host": x.host.name,
-                    "is_current": x.is_current, "first_stage_open": x.first_stage_open, "final_stage_open": x.final_stage_open} for x in events],
+                    "is_current": x.is_current, "first_stage_open": x.first_stage_open, "final_stage_open": x.final_stage_open,
+                    "user_ids": users_by_event.get(x.id, [])} for x in events],
         "users": [{"id": x.id, "username": x.username, "email": x.email, "is_admin": x.is_admin, "is_active": x.is_active} for x in session.scalars(select(models.User).order_by(models.User.username)).all()],
         "songs": [{"id": x.id, "country_id": x.country_id, "country": x.country.name, "event_id": x.event_id,
                    "event": x.event.name if x.event else None, "year": x.year, "name": x.name, "artist": x.artist,
@@ -265,6 +277,31 @@ def admin_update_event_settings(
     session.commit()
     set_admin_message(request, "Настройки мероприятия сохранены.")
     return RedirectResponse("/admin?edit=events", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@app.post("/admin/events/{event_id}/participants")
+def admin_update_event_participants(
+        request: Request, event_id: int, user_ids: list[int] = Form(default=[]),
+        session: Session = Depends(get_session),
+):
+    require_session_admin(request, session)
+    event = session.scalars(select(models.Event).where(models.Event.id == event_id).with_for_update()).first()
+    if event is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Мероприятие не найдено")
+    desired = set(user_ids)
+    existing_users = set(session.scalars(select(models.User.id).where(models.User.id.in_(desired))).all())
+    if desired != existing_users:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Выбран несуществующий пользователь")
+    memberships = session.scalars(select(models.EventUser).where(models.EventUser.event_id == event_id)).all()
+    current = {membership.user_id for membership in memberships}
+    for membership in memberships:
+        if membership.user_id not in desired:
+            session.delete(membership)
+    for user_id in desired - current:
+        session.add(models.EventUser(event_id=event_id, user_id=user_id))
+    session.commit()
+    set_admin_message(request, "Состав участников мероприятия сохранён.")
+    return admin_redirect(request)
 
 
 @app.post("/admin/catalog/{catalog_name}")
@@ -505,6 +542,8 @@ def get_editable_opinion(
     if event is None or (stage == models.Stage.FIRST and not event.first_stage_open) or (
             stage == models.Stage.FINAL and not event.final_stage_open):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Редактирование оценок этого этапа закрыто")
+    if session.get(models.EventUser, (event.id, current_user.id)) is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Вы не участвуете в этом мероприятии")
 
     opinion = session.scalars(
         select(models.Opinion).where(

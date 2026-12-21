@@ -18,6 +18,9 @@ export interface Event {
   first_stage_open: boolean
   final_stage_open: boolean
 }
+export interface AdminEvent extends Event {
+  user_ids: number[]
+}
 export interface Song {
   id: number
   country_id?: number
@@ -60,7 +63,7 @@ export interface AdminData {
   countries: CatalogItem[]
   genres: CatalogItem[]
   languages: CatalogItem[]
-  events: Event[]
+  events: AdminEvent[]
   users: User[]
   songs: Song[]
   vocals: string[]
