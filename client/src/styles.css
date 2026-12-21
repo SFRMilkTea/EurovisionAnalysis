@@ -1364,7 +1364,14 @@ thead th {
   font-weight: 500;
 }
 .participant-checklist input[type='checkbox'] {
+  appearance: auto;
+  accent-color: var(--accent);
   flex: 0 0 auto;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 3px;
+  background: none;
+  box-shadow: none;
 }
 .participant-checklist span {
   overflow-wrap: anywhere;
